@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Remote Taekwondo</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+body { font-family: sans-serif; text-align: center; margin-top: 50px; }
+button { font-size: 20px; margin: 10px; padding: 10px 20px; }
+</style>
+</head>
+<body>
+<h1>Remote Control</h1>
+
+<div>
+  <h2>Chung</h2>
+  <button onclick="addScore('chung',1)">+1</button>
+  <button onclick="addScore('chung',2)">+2</button>
+  <button onclick="addScore('chung',3)">+3</button>
+</div>
+
+<div>
+  <h2>Hung</h2>
+  <button onclick="addScore('hung',1)">+1</button>
+  <button onclick="addScore('hung',2)">+2</button>
+  <button onclick="addScore('hung',3)">+3</button>
+</div>
+
+<div>
+  <button onclick="startTimer()">Start</button>
+  <button onclick="pauseTimer()">Pause</button>
+  <button onclick="resetAll()">Restart</button>
+</div>
+
+<script>
+  // Firebase config (ganti dengan milikmu)
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  function addScore(player, points){
+    db.ref(player).transaction(current => (current || 0) + points);
+  }
+
+  let timerInterval;
+  function startTimer(){
+    db.ref('running').set(true);
+  }
+
+  function pauseTimer(){
+    db.ref('running').set(false);
+  }
+
+  function resetAll(){
+    db.ref().set({
+      chung: 0,
+      hung: 0,
+      timer: 120,
+      running: false,
+      round: 1
+    });
+  }
+
+  // timer otomatis update
+  setInterval(() => {
+    db.ref('running').get().then(snapshot => {
+      if(snapshot.val()){
+        db.ref('timer').transaction(current => (current || 120) - 1);
+      }
+    });
+  }, 1000);
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scoreboard Taekwondo</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+body { margin: 0; font-family: sans-serif; }
+.container { display: flex; height: 100vh; }
+.player { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-size: 50px; }
+.chung { background: red; }
+.hung { background: blue; }
+.center { width: 300px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 40px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="player chung">
+    <div>Chung Ina</div>
+    <div id="chungScore">0</div>
+  </div>
+  <div class="center">
+    <div id="timer">2:00</div>
+    <div id="round">Round 1</div>
+  </div>
+  <div class="player hung">
+    <div>Hung Ina</div>
+    <div id="hungScore">0</div>
+  </div>
+</div>
+
+<script>
+  // Firebase config (ganti dengan milikmu)
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  db.ref().on('value', snapshot => {
+    const data = snapshot.val() || {};
+    document.getElementById('chungScore').innerText = data.chung || 0;
+    document.getElementById('hungScore').innerText = data.hung || 0;
+    const timer = data.timer || 120;
+    document.getElementById('timer').innerText = `${Math.floor(timer/60)}:${(timer%60).toString().padStart(2,'0')}`;
+    document.getElementById('round').innerText = 'Round ' + (data.round || 1);
+  });
+</script>
+</body>
+</html>
